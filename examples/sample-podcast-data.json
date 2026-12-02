@@ -1,0 +1,56 @@
+{
+  "studioName": "LISTENHUB STUDIO",
+  "consoleLabel": "SEEDAUDIO 1.5 CONSOLE",
+  "episodeBadge": "EP.01",
+  "date": "2026.12.02",
+  "tagline": "VIDEO PODCAST · 5 MIN",
+  "accentColor": "#ff621f",
+  "accentColorLight": "#e84a0c",
+  "title": "Sample Episode: Building Fast Video Podcasts with SeedAudio 1.5",
+  "subtitle": "Alex × Maya · Dual-host AI audio + synchronized media B-roll",
+  "cover": "media/cover.jpg",
+  "audio": "media/podcast.mp3",
+  "duration": 60.0,
+  "introText": "A crisp Swiss-editorial direct-drive studio for turning audio podcasts into 3:4 & 4:3 videos.",
+  "outroSpeaker": "LISTENHUB STUDIO",
+  "outroText": "Thanks for listening — see you in the next episode.",
+  "hosts": [
+    { "id": "host1", "name": "ALEX", "role": "主讲" },
+    { "id": "host2", "name": "MAYA", "role": "搭档" }
+  ],
+  "chapters": [
+    {
+      "kind": "seg",
+      "key": "part1",
+      "title": "Opening & Key Idea",
+      "start": 1.8,
+      "end": 30.0,
+      "mmss": "00:02"
+    },
+    {
+      "kind": "seg",
+      "key": "part2",
+      "title": "Deep Dive & Takeaway",
+      "start": 31.0,
+      "end": 58.0,
+      "mmss": "00:31"
+    }
+  ],
+  "brolls": [
+    {
+      "key": "broll_01",
+      "start": 8.0,
+      "end": 22.0,
+      "image": "media/broll_01.jpg",
+      "tag": "● ARCHIVE B-ROLL",
+      "caption": "KEY VISUAL · 2026",
+      "title": "Optional lower-third caption (leave empty to keep photo clean)",
+      "motion": "zoom-in",
+      "focusY": 0.42
+    }
+  ],
+  "subtitles": [
+    { "start": 2.0, "end": 5.5, "speaker": "host2", "text": "Welcome back to the show." },
+    { "start": 5.8, "end": 10.5, "speaker": "host1", "text": "Today we turn a 5-minute dual-host podcast into a crisp 3:4 video in under a minute." }
+  ]
+}

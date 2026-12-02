@@ -1,0 +1,32 @@
+# Secrets & local credentials — never commit
+.env
+.env.*
+*.key
+*.pem
+openapi.json
+secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local projects, demos, and rendered media
+demos/
+projects/
+output/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.flac

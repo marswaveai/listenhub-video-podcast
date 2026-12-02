@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SEEDAUDIO 1.5 // 实测双人播客 · Orange × 晓曼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@600;700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ==========================================================================
+   SeedAudio 1.5 Podcast Console
+   Aesthetic: Swiss Editorial Broadsheet × Hi-Fi Tactile Studio Console
+   ========================================================================== */
+:root {
+  --bg: #070709;
+  --bg-elevated: #101014;
+  --bg-panel: rgba(16, 16, 20, 0.78);
+  --bg-chassis: linear-gradient(145deg, #141418 0%, #0d0d10 100%);
+  --ink: #f3f2ec;
+  --ink-secondary: #bebec8;
+  --ink-muted: #8c8c98;
+  --border: rgba(243, 242, 236, 0.12);
+  --border-strong: rgba(243, 242, 236, 0.26);
+  --grid-line: rgba(243, 242, 236, 0.036);
+  --volt: #ff621f;
+  --volt-dim: rgba(255, 98, 31, 0.16);
+  --volt-ink: #0a0a0c;
+  --bar-idle: rgba(243, 242, 236, 0.2);
+  --shadow-deep: 0 34px 90px rgba(0, 0, 0, 0.74);
+
+  --font-serif-en: "Instrument Serif", Georgia, serif;
+  --font-serif-zh: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-sans: "Space Grotesk", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  --bg: #f4f2eb;
+  --bg-elevated: #ece9df;
+  --bg-panel: rgba(250, 249, 244, 0.92);
+  --bg-chassis: linear-gradient(145deg, #1a1a1f 0%, #101014 100%);
+  --ink: #0e0e11;
+  --ink-secondary: #34343c;
+  --ink-muted: #52525c;
+  --border: rgba(14, 14, 17, 0.16);
+  --border-strong: rgba(14, 14, 17, 0.32);
+  --grid-line: rgba(14, 14, 17, 0.048);
+  --volt: #e84a0c;
+  --volt-dim: rgba(232, 74, 12, 0.14);
+  --volt-ink: #ffffff;
+  --bar-idle: rgba(14, 14, 17, 0.18);
+  --shadow-deep: 0 26px 56px rgba(14, 14, 17, 0.16);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: #020203;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button { cursor: pointer; background: none; border: none; color: inherit; font: inherit; }
+
+.mono-meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+
+/* Viewport centers 4:3 landscape or 3:4 portrait stage cleanly */
+.viewport {
+  width: 100vw; height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  background: #030304;
+}
+
+.stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 4 / 3));
+  height: min(100vh, calc(100vw * 3 / 4));
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+  transition: background-color 0.32s var(--ease), color 0.32s var(--ease), width 0.25s ease, height 0.25s ease;
+}
+
+/* Portrait 3:4 mode for WeChat Channels / Xiaohongshu (避开上下 UI 遮挡) */
+body.portrait .stage {
+  width: min(100vw, calc(100vh * 3 / 4));
+  height: min(100vh, calc(100vw * 4 / 3));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.75);
+}
+
+/* Ambient Studio Backdrop & Swiss Grid */
+.imm-ambient {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.imm-ambient-img {
+  position: absolute; inset: -15%;
+  width: 130%; height: 130%;
+  object-fit: cover;
+  filter: blur(95px) saturate(1.1);
+  opacity: 0.13;
+  transform: scale(1.1);
+}
+[data-theme="light"] .imm-ambient-img { opacity: 0.04; }
+
+.imm-ambient-vignette {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 26% 48%, rgba(255, 98, 31, 0.11) 0%, transparent 48%),
+    radial-gradient(circle at 50% 50%, rgba(7, 7, 9, 0.28) 0%, rgba(7, 7, 9, 0.94) 82%);
+}
+[data-theme="light"] .imm-ambient-vignette {
+  background: radial-gradient(circle at 26% 42%, rgba(232, 74, 12, 0.11) 0%, transparent 52%);
+}
+
+.imm-grid-bg {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 96px 96px;
+}
+
+.grain-overlay {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 40;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Main Shell */
+.imm-shell {
+  position: relative; z-index: 2;
+  height: 100%;
+  padding: 18px 26px 18px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 15px;
+}
+
+/* Top Telemetry Bar */
+.imm-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.imm-brand {
+  display: flex; align-items: center; gap: 10px;
+  min-width: 0;
+}
+
+.signal-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--volt);
+  flex-shrink: 0;
+}
+body.is-playing .signal-dot {
+  animation: pulseDot 1.8s infinite;
+}
+@keyframes pulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(255, 98, 31, 0.72); }
+  70% { box-shadow: 0 0 0 9px rgba(255, 98, 31, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 98, 31, 0); }
+}
+
+.brand-bracket {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 2px 7px;
+  background: var(--volt);
+  color: var(--volt-ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.imm-brand-label {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.imm-sep { color: var(--border-strong); font-family: var(--font-mono); }
+.imm-rpm { color: var(--volt); font-size: 0.72rem; white-space: nowrap; }
+[data-theme="light"] .imm-rpm { color: #ffffff; background: var(--volt); padding: 1px 6px; font-weight: 600; }
+
+body.portrait .imm-brand-label,
+body.portrait .imm-sep { display: none; }
+
+.imm-top-actions {
+  display: flex; align-items: center; gap: 8px;
+  transition: opacity 0.25s ease;
+}
+body.clean-record .imm-top-actions { opacity: 0; pointer-events: none; }
+body.clean-record { cursor: none; }
+
+.imm-pill-btn {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.18s var(--ease);
+  white-space: nowrap;
+}
+.imm-pill-btn:hover {
+  border-color: var(--volt);
+  color: var(--ink);
+  background: var(--volt-dim);
+}
+.imm-pill-btn kbd {
+  font-size: 0.62rem;
+  padding: 1px 4px;
+  border: 1px solid var(--border-strong);
+  color: var(--ink-muted);
+}
+
+/* Main Two-Column Grid (4:3 Landscape) */
+.imm-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  min-height: 0;
+}
+
+/* Portrait 3:4 stacks Turntable/Monitor on top, Editorial + Subtitles below */
+body.portrait .imm-main {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 15px;
+  align-items: stretch;
+}
+
+/* ==========================================================================
+   LEFT COLUMN: TACTILE TURNTABLE CHASSIS + INTEGRATED STUDIO VIDEO MONITOR
+   ========================================================================== */
+.imm-turntable-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 0;
+}
+
+.turntable-chassis {
+  position: relative;
+  width: min(100%, 496px, 64vh);
+  aspect-ratio: 1.02 / 1;
+  background: var(--bg-chassis);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+body.portrait .turntable-chassis {
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 1.38 / 1;
+}
+
+/* Swiss Registration Marks (+) */
+.reg-mark {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: rgba(243, 242, 236, 0.28);
+  line-height: 1;
+  pointer-events: none;
+  z-index: 12;
+}
+.reg-tl { top: 6px; left: 7px; }
+.reg-tr { top: 6px; right: 7px; }
+.reg-bl { bottom: 6px; left: 7px; }
+.reg-br { bottom: 6px; right: 7px; }
+
+.turntable-badge-tl {
+  position: absolute; top: 13px; left: 20px; z-index: 8;
+  font-size: 0.64rem; letter-spacing: 0.1em;
+  color: rgba(243, 242, 236, 0.48);
+}
+.turntable-badge-bl {
+  position: absolute; bottom: 13px; left: 20px; z-index: 8;
+  font-size: 0.64rem; letter-spacing: 0.1em;
+  color: rgba(243, 242, 236, 0.48);
+}
+.turntable-lamp {
+  position: absolute; bottom: 13px; right: 20px; z-index: 8;
+  display: flex; align-items: center; gap: 7px;
+}
+.turntable-lamp .mono-meta {
+  font-size: 0.63rem; color: rgba(243, 242, 236, 0.56);
+}
+.lamp-led {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(255, 98, 31, 0.3);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+body.is-playing .lamp-led {
+  background: #ff621f;
+  box-shadow: 0 0 10px rgba(255, 98, 31, 0.92);
+}
+
+/* Platter & Vinyl */
+.vinyl-assembly {
+  position: relative;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+}
+.turntable-chassis.video-demo-on .vinyl-assembly {
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+
+.imm-platter-ring {
+  position: relative;
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-5%, 2%);
+  background: radial-gradient(circle, #1e1e24 0%, #101014 66%, #2a2a32 70%, #0b0b0d 100%);
+  padding: 9px;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.78), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  display: grid; place-items: center;
+}
+body.portrait .imm-platter-ring { width: 52%; transform: translate(-8%, 1%); }
+
+.imm-strobe-rim {
+  position: absolute; inset: 2px; border-radius: 50%;
+  border: 2px dotted rgba(243, 242, 236, 0.26);
+  animation: vinylSpin 14s linear infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+body.is-playing .imm-strobe-rim {
+  animation-play-state: running;
+  border-color: rgba(255, 98, 31, 0.55);
+}
+
+.imm-vinyl {
+  position: relative;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: #09090b;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  display: grid; place-items: center;
+  overflow: hidden;
+}
+
+.imm-vinyl-grooves {
+  position: absolute; inset: 4px; border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    #0c0c0f 0px,
+    #0c0c0f 2px,
+    #1b1b22 2.6px,
+    #0a0a0d 4.4px
+  );
+  animation: vinylSpin 7.2s linear infinite;
+  animation-play-state: paused;
+}
+.imm-vinyl-runout {
+  position: absolute; width: 44%; height: 44%; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.imm-vinyl-sheen {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(
+    from 28deg,
+    transparent 0deg,
+    rgba(255, 255, 255, 0.16) 28deg,
+    rgba(255, 98, 31, 0.11) 44deg,
+    transparent 74deg,
+    transparent 185deg,
+    rgba(255, 255, 255, 0.13) 212deg,
+    transparent 255deg
+  );
+  pointer-events: none;
+}
+.imm-vinyl-label {
+  position: relative; z-index: 3;
+  width: 38%; height: 38%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid; place-items: center;
+  box-shadow: 0 0 0 3px #ff621f, 0 8px 24px rgba(0, 0, 0, 0.6);
+  animation: vinylSpin 7.2s linear infinite;
+  animation-play-state: paused;
+}
+.imm-label-art { width: 100%; height: 100%; object-fit: cover; }
+.imm-label-ring {
+  position: absolute; inset: 4px; border-radius: 50%;
+  border: 1px solid rgba(10, 10, 12, 0.35);
+  pointer-events: none;
+}
+.imm-spindle {
+  position: absolute; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f3f2ec 0%, #7c7c88 65%, #16161b 100%);
+  box-shadow: 0 0 0 2px #0a0a0c;
+}
+
+body.is-playing .imm-vinyl-grooves,
+body.is-playing .imm-vinyl-label { animation-play-state: running; }
+
+@keyframes vinylSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Articulated Tonearm */
+.imm-tonearm-assembly {
+  position: absolute;
+  top: 10%; right: 4.5%;
+  width: 54px; height: 70%;
+  z-index: 6; pointer-events: none;
+  --arm-angle: -9deg;
+}
+body.portrait .imm-tonearm-assembly { right: 12%; top: 8%; height: 74%; }
+
+.imm-tonearm-assembly::after {
+  content: "";
+  position: absolute; bottom: 24%; right: 8px;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3c3c46, #18181e);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  z-index: -1;
+}
+.tonearm-base {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 50px; height: 50px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3a3a44 0%, #19191f 68%, #0c0c0f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
+  display: grid; place-items: center;
+}
+.tonearm-gimbal {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(135deg, #c8c8d2 0%, #565660 100%);
+  box-shadow: inset 0 0 0 2px #141418;
+}
+.tonearm-pivot-arm {
+  position: absolute; top: 25px; left: 50%;
+  width: 8px; height: 78%; margin-left: -4px;
+  transform-origin: 50% 0%;
+  transform: rotate(var(--arm-angle));
+  transition: transform 0.9s var(--ease);
+}
+.tonearm-counterweight {
+  position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+  width: 16px; height: 22px; border-radius: 2px;
+  background: linear-gradient(90deg, #52525c, #b4b4be 45%, #3a3a44);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.tonearm-tube {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 4.5px; height: 100%;
+  background: linear-gradient(90deg, #747480, #ececf2 45%, #555560);
+  box-shadow: 3px 6px 14px rgba(0, 0, 0, 0.6);
+  border-radius: 2px;
+}
+.tonearm-headshell {
+  position: absolute; bottom: -13px; left: 50%;
+  transform: translateX(-50%) rotate(18deg);
+  width: 16px; height: 28px; border-radius: 2px 2px 3px 3px;
+  background: #1a1a20; border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.72);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px;
+}
+.tonearm-cartridge {
+  width: 9px; height: 5px;
+  background: #ff621f; border-radius: 1px;
+  box-shadow: 0 0 8px rgba(255, 98, 31, 0.78);
+}
+
+/* Audio-only demo stamp overlaid subtly inside turntable chassis */
+.audio-demo-stamp {
+  position: absolute;
+  top: 44px; left: 20px; right: 20px; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 7px 12px;
+  background: rgba(10, 10, 12, 0.88);
+  border: 1px solid #ff621f;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+}
+.turntable-chassis.audio-demo-on .audio-demo-stamp {
+  opacity: 1; transform: translateY(0);
+}
+.audio-demo-stamp-tag {
+  font-family: var(--font-mono);
+  font-size: 0.68rem; font-weight: 700;
+  color: #ff621f; letter-spacing: 0.08em;
+}
+.audio-demo-stamp-name {
+  font-size: 0.8rem; font-weight: 600; color: #f3f2ec;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%;
+}
+
+/* Integrated Full-Bleed Studio Video Monitor (fills chassis width cleanly, zero TV bezel) */
+.studio-monitor {
+  position: absolute; inset: 0; z-index: 9;
+  background: #060608;
+  display: flex; flex-direction: column; justify-content: center; align-items: stretch;
+  opacity: 0;
+  transform: scale(0.97);
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+}
+.turntable-chassis.video-demo-on .studio-monitor {
+  opacity: 1; transform: scale(1); pointer-events: auto;
+}
+/* Keep chassis dark cinema frame even in light mode when playing video */
+[data-theme="light"] .turntable-chassis.video-demo-on {
+  border-color: #141418;
+  box-shadow: 8px 8px 0 rgba(14, 14, 17, 0.14);
+}
+.turntable-chassis.video-demo-on .turntable-badge-tl,
+.turntable-chassis.video-demo-on .turntable-badge-bl,
+.turntable-chassis.video-demo-on .turntable-lamp {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.monitor-head-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 6;
+  padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: linear-gradient(to bottom, rgba(6, 6, 8, 0.88) 0%, rgba(6, 6, 8, 0) 100%);
+  pointer-events: none;
+}
+.monitor-rec-tag {
+  padding: 3px 8px;
+  background: #ff621f; color: #0a0a0c;
+  font-family: var(--font-mono);
+  font-size: 0.64rem; font-weight: 700;
+  letter-spacing: 0.06em;
+  border-radius: 1px;
+}
+.monitor-head-caption {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  color: rgba(243, 242, 236, 0.86);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Video fills 100% of chassis width; height preserves 16:9 without clipping subtitles/faces */
+.monitor-frame {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+.demo-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: contain;
+  background: #000;
+  display: none;
+}
+.demo-video.show { display: block; }
+
+.monitor-foot-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding: 18px 16px 10px;
+  background: linear-gradient(to top, rgba(6, 6, 8, 0.9) 0%, rgba(6, 6, 8, 0) 100%);
+  display: flex; flex-direction: column; gap: 7px;
+  pointer-events: none;
+}
+.monitor-foot-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.monitor-foot-title {
+  font-size: 0.82rem; font-weight: 600;
+  color: #f3f2ec;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.monitor-foot-time {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: #ff621f;
+  flex-shrink: 0;
+}
+.monitor-bar {
+  width: 100%; height: 3px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.monitor-bar-fill { height: 100%; width: 0%; background: #ff621f; }
+
+/* ==========================================================================
+   RIGHT COLUMN: SWISS EDITORIAL CONSOLE (HOSTS + SPECTRUM + SUBTITLES + CHAPTERS)
+   ========================================================================== */
+.imm-editorial-col {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  height: 100%;
+  max-height: 74vh;
+  min-height: 0;
+  overflow: hidden;
+}
+body.portrait .imm-editorial-col { max-height: none; gap: 9px; overflow: hidden; }
+
+.imm-ep-header {
+  display: flex; flex-direction: column; gap: 7px;
+}
+.imm-ep-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+}
+.meta-left { display: flex; align-items: center; gap: 8px; }
+.eyebrow-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem; font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid var(--volt);
+  background: var(--volt-dim);
+  color: var(--volt);
+  letter-spacing: 0.05em;
+}
+[data-theme="light"] .eyebrow-badge {
+  background: var(--volt); color: var(--volt-ink); border-color: var(--volt);
+}
+.imm-ep-cat {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  color: var(--ink-secondary);
+}
+
+/* Host live indicators (Swiss sharp tags, NOT bubbly pills) */
+.hosts-switch {
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.host-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem; font-weight: 600;
+  color: var(--ink-muted);
+  transition: all 0.22s var(--ease);
+}
+.host-tag .hdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ink-muted);
+  opacity: 0.45;
+}
+.host-tag.active {
+  border-color: var(--volt);
+  background: var(--volt);
+  color: var(--volt-ink);
+}
+.host-tag.active .hdot {
+  background: var(--volt-ink);
+  opacity: 1;
+}
+
+.imm-ep-title {
+  font-family: var(--font-serif-zh);
+  font-size: clamp(1.22rem, 2.0vw, 1.82rem);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+body.portrait .imm-ep-title { font-size: 1.18rem; }
+
+/* Live 44-Bar Studio Spectrum + Big Crisp Subtitles */
+.imm-spectrum-panel {
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  padding: 11px 15px 13px;
+}
+.imm-spectrum-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 9px;
+}
+.imm-spectrum-head .mono-meta { font-size: 0.66rem; }
+.imm-now-chapter {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--volt);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62%;
+}
+[data-theme="light"] .imm-now-chapter { color: var(--volt); font-weight: 700; }
+
+.imm-spectrum {
+  height: 30px;
+  display: flex; align-items: flex-end; gap: 3px;
+}
+.imm-spec-bar {
+  flex: 1;
+  min-height: 3px;
+  height: 18%;
+  border-radius: 1px;
+  background: var(--bar-idle);
+  transition: height 0.06s linear, background-color 0.2s ease;
+}
+body.is-playing .imm-spec-bar {
+  background: linear-gradient(to top, color-mix(in srgb, var(--volt) 45%, transparent), var(--volt));
+}
+[data-theme="light"] body.is-playing .imm-spec-bar,
+[data-theme="light"].is-playing .imm-spec-bar {
+  background: linear-gradient(to top, rgba(232, 74, 12, 0.38), var(--volt));
+}
+
+/* Broadsheet Subtitle Ticker Box — ultra readable for WeChat Channels */
+.subtitle-panel {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--volt);
+  background: var(--bg-panel);
+  padding: 14px 18px;
+  min-height: 98px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+/* ==========================================================================
+   DEDICATED 3:4 PORTRAIT LAYOUT (WeChat Channels / Safe-Zone Poster Studio)
+   Fully height-responsive (works cleanly from 660px laptop windows to 1440px)
+   ========================================================================== */
+body.portrait .imm-shell {
+  padding: clamp(12px, 2vh, 20px) clamp(16px, 2.6vh, 26px);
+  gap: clamp(8px, 1.3vh, 14px);
+}
+body.portrait .imm-topbar {
+  padding-bottom: clamp(6px, 1vh, 10px);
+  gap: 8px;
+}
+body.portrait .imm-pill-btn {
+  height: clamp(24px, 3vh, 29px);
+  padding: 0 9px;
+  font-size: 0.66rem;
+}
+body.portrait .imm-pill-btn kbd { display: none; }
+
+body.portrait .imm-main {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(8px, 1.4vh, 15px);
+  align-items: stretch;
+  min-height: 0;
+}
+body.portrait .imm-turntable-col {
+  height: auto;
+  min-height: 0;
+}
+body.portrait .turntable-chassis {
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 1.56 / 1;
+  max-height: 34vh;
+}
+body.portrait .turntable-chassis.video-demo-on {
+  aspect-ratio: 16 / 9;
+  max-height: 36vh;
+}
+body.portrait .turntable-chassis.video-demo-on .demo-video {
+  object-fit: cover;
+}
+body.portrait .imm-platter-ring {
+  width: auto;
+  height: 82%;
+  aspect-ratio: 1;
+  transform: translate(-10%, 2%);
+}
+body.portrait .imm-tonearm-assembly {
+  right: 9.5%;
+  top: 8%;
+  height: 74%;
+}
+
+body.portrait .imm-editorial-col {
+  max-height: none;
+  min-height: 0;
+  gap: clamp(7px, 1.1vh, 12px);
+  overflow: visible;
+}
+body.portrait .imm-ep-header {
+  gap: clamp(4px, 0.7vh, 7px);
+  flex-shrink: 0;
+}
+body.portrait .imm-ep-title {
+  font-size: clamp(0.98rem, 2.2vh, 1.48rem);
+  line-height: 1.28;
+}
+body.portrait .imm-ep-cat { display: none; }
+
+body.portrait .imm-spectrum-panel {
+  padding: clamp(6px, 1vh, 10px) clamp(10px, 1.6vh, 15px);
+  flex-shrink: 0;
+}
+body.portrait .imm-spectrum-head {
+  margin-bottom: clamp(4px, 0.7vh, 8px);
+}
+body.portrait .imm-spectrum {
+  height: clamp(16px, 2.4vh, 26px);
+}
+
+body.portrait .subtitle-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: clamp(9px, 1.4vh, 18px) clamp(14px, 2vh, 22px);
+  gap: clamp(4px, 0.7vh, 9px);
+  justify-content: center;
+  overflow: hidden;
+}
+body.portrait .sub-main-text {
+  font-size: clamp(0.96rem, 2.15vh, 1.42rem);
+  line-height: 1.44;
+}
+
+/* In 3:4 portrait, fold the 16-chapter list into a sleek expandable drawer
+   so the poster stays airy and never collides with the scrub bar */
+.portrait-drawer-backdrop {
+  display: none;
+  position: absolute; inset: 0; z-index: 28;
+  background: rgba(5, 5, 8, 0.56);
+  backdrop-filter: blur(4px);
+}
+body.portrait.chapters-open .portrait-drawer-backdrop { display: block; }
+
+body.portrait .imm-chapters-panel {
+  display: none;
+  position: absolute;
+  left: 18px; right: 18px; bottom: 84px;
+  max-height: 52%;
+  z-index: 30;
+  background: var(--bg-elevated);
+  border: 1px solid var(--volt);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+body.portrait.chapters-open .imm-chapters-panel {
+  display: flex;
+}
+
+.btn-chapters-toggle {
+  display: none;
+}
+body.portrait .btn-chapters-toggle {
+  display: inline-flex;
+}
+
+body.portrait .imm-transport {
+  position: relative;
+  z-index: 12;
+  padding-top: clamp(6px, 1vh, 10px);
+  gap: clamp(5px, 0.8vh, 9px);
+  flex-shrink: 0;
+}
+body.portrait .imm-play-btn {
+  height: clamp(28px, 3.4vh, 32px);
+  padding: 0 14px;
+  font-size: 0.72rem;
+}
+
+/* ==========================================================================
+   ENHANCED SCRUBBABLE PROGRESS BAR (28px hit target + hover/drag tooltip)
+   ========================================================================== */
+.imm-progress-track {
+  position: relative;
+  flex: 1; height: 28px;
+  display: flex; align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.imm-progress-bg {
+  width: 100%; height: 3px;
+  background: var(--border-strong);
+  transition: height 0.14s ease;
+}
+.imm-progress-track:hover .imm-progress-bg,
+.imm-progress-track.is-scrubbing .imm-progress-bg {
+  height: 5px;
+}
+.imm-progress-fill {
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  height: 4px; width: 0%;
+  background: var(--volt);
+  pointer-events: none;
+  transition: height 0.14s ease;
+}
+.imm-progress-track:hover .imm-progress-fill,
+.imm-progress-track.is-scrubbing .imm-progress-fill {
+  height: 6px;
+}
+[data-theme="light"] .imm-progress-fill { background: var(--volt); }
+
+.imm-progress-knob {
+  position: absolute; left: 0%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 13px; height: 13px;
+  background: var(--volt);
+  border: 2px solid var(--volt-ink);
+  box-shadow: 0 0 0 2px rgba(255, 98, 31, 0.28);
+  pointer-events: none;
+  transition: transform 0.12s ease;
+}
+.imm-progress-track:hover .imm-progress-knob,
+.imm-progress-track.is-scrubbing .imm-progress-knob {
+  transform: translate(-50%, -50%) scale(1.24);
+}
+.imm-scrub-tip {
+  position: absolute;
+  bottom: 28px; left: 0%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  background: var(--volt);
+  color: var(--volt-ink);
+  font-family: var(--font-mono);
+  font-size: 0.66rem; font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 20;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.imm-progress-track:hover .imm-scrub-tip,
+.imm-progress-track.is-scrubbing .imm-scrub-tip {
+  opacity: 1;
+}
+
+.sub-kicker {
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--volt);
+}
+[data-theme="light"] .sub-kicker { color: var(--volt); }
+
+.sub-main-text {
+  font-family: var(--font-sans);
+  font-size: clamp(1.06rem, 1.55vw, 1.46rem);
+  font-weight: 600;
+  line-height: 1.46;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+body.portrait .sub-main-text { font-size: 1.15rem; line-height: 1.48; }
+
+/* Synced Interactive Chapters List */
+.imm-chapters-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.imm-chapters-head {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.imm-chapters-head .mono-meta { font-size: 0.66rem; }
+
+.imm-chapters-list {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.imm-ch-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 56px;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--ink-secondary);
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+.imm-ch-btn:last-child { border-bottom: none; }
+.imm-ch-btn:hover { background: var(--volt-dim); color: var(--ink); }
+.imm-ch-btn.is-active {
+  background: var(--volt-dim);
+  color: var(--ink);
+  font-weight: 600;
+}
+.imm-ch-ts {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--volt);
+  font-weight: 600;
+}
+[data-theme="light"] .imm-ch-ts { color: var(--volt); }
+
+.imm-ch-title {
+  font-size: 0.82rem;
+  line-height: 1.38;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.imm-ch-ind {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  text-align: right;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+.imm-ch-btn.is-demo .imm-ch-ind { color: var(--volt); }
+[data-theme="light"] .imm-ch-btn.is-demo .imm-ch-ind { color: #ffffff; background: var(--volt); padding: 0 5px; justify-self: end; }
+.imm-ch-btn.is-active .imm-ch-ind { color: var(--volt); font-weight: 700; }
+[data-theme="light"] .imm-ch-btn.is-active .imm-ch-ind { color: var(--volt); }
+[data-theme="light"] .imm-ch-btn.is-demo.is-active .imm-ch-ind { color: #ffffff; }
+
+/* ==========================================================================
+   BOTTOM TRANSPORT CONSOLE
+   ========================================================================== */
+.imm-transport {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+.imm-scrub-row {
+  display: flex; align-items: center; gap: 12px;
+}
+.imm-time-cur, .imm-time-tot { font-size: 0.74rem; min-width: 44px; }
+.imm-time-tot { text-align: right; }
+
+/* (Progress bar styles enhanced above for smooth pointer/touch scrubbing) */
+.imm-chapter-ticks {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.imm-tick {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 1px; height: 8px;
+  background: var(--border-strong);
+}
+.imm-tick.is-demo { background: var(--volt); height: 10px; }
+
+.imm-controls-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  transition: opacity 0.25s ease, height 0.25s ease;
+}
+body.clean-record .imm-controls-row {
+  opacity: 0; height: 0; overflow: hidden; pointer-events: none;
+}
+
+.imm-play-btn {
+  height: 34px;
+  padding: 0 18px;
+  background: var(--volt);
+  color: var(--volt-ink);
+  font-family: var(--font-mono);
+  font-size: 0.76rem; font-weight: 700;
+  letter-spacing: 0.05em;
+  border-radius: 2px;
+  display: inline-flex; align-items: center; gap: 8px;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+.imm-play-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+.imm-ctrl-group { display: flex; align-items: center; gap: 8px; }
+.imm-kbd-hint { font-size: 0.68rem; color: var(--ink-muted); }
+body.portrait .imm-kbd-hint { display: none; }
+
+.hint-toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 99;
+  padding: 6px 14px;
+  background: var(--volt); color: var(--volt-ink);
+  font-family: var(--font-mono);
+  font-size: 0.74rem; font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.hint-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="viewport">
+  <div class="stage" id="stage">
+    <!-- Ambient backdrop + Swiss grid + film grain -->
+    <div class="imm-ambient" aria-hidden="true">
+      <img src="media/cover.jpg" alt="" class="imm-ambient-img" id="ambientImg" />
+      <div class="imm-ambient-vignette"></div>
+      <div class="imm-grid-bg"></div>
+    </div>
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <div class="imm-shell">
+      <!-- Top Telemetry Bar -->
+      <header class="imm-topbar">
+        <div class="imm-brand">
+          <span class="signal-dot" aria-hidden="true"></span>
+          <span class="brand-bracket" id="brandBracket">[ LISTENHUB STUDIO ]</span>
+          <span class="imm-brand-label" id="consoleLabel">VIDEO PODCAST CONSOLE</span>
+          <span class="imm-sep">/</span>
+          <span class="mono-meta imm-rpm" id="immRpmStatus">33⅓ RPM · STANDBY</span>
+        </div>
+
+        <div class="imm-top-actions">
+          <button type="button" class="imm-pill-btn" id="btnTheme" title="Switch dark / paper light theme">
+            <span id="themeLabel">纸刊浅色</span> <kbd>T</kbd>
+          </button>
+          <button type="button" class="imm-pill-btn" id="btnRatio" title="Switch 4:3 landscape / 3:4 portrait">
+            <span id="ratioLabel">竖屏 3:4</span> <kbd>V</kbd>
+          </button>
+          <button type="button" class="imm-pill-btn" id="btnClean" title="Hide controls for clean recording">
+            <span>纯净录屏</span> <kbd>H</kbd>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Studio Grid -->
+      <div class="imm-main">
+        <!-- Left / Top: Direct-Drive Turntable + Seamless Demo Video / Photo B-Roll Monitor -->
+        <div class="imm-turntable-col">
+          <div class="turntable-chassis" id="turntableChassis">
+            <span class="reg-mark reg-tl" aria-hidden="true">+</span>
+            <span class="reg-mark reg-tr" aria-hidden="true">+</span>
+            <span class="reg-mark reg-bl" aria-hidden="true">+</span>
+            <span class="reg-mark reg-br" aria-hidden="true">+</span>
+
+            <div class="turntable-badge-tl mono-meta" id="chassisBadgeTL">LISTENHUB STUDIO // DIRECT DRIVE</div>
+            <div class="turntable-badge-bl mono-meta" id="chassisBadgeBL">VIDEO PODCAST · 00:00</div>
+
+            <!-- Vinyl + Platter + Tonearm -->
+            <div class="vinyl-assembly">
+              <div class="imm-platter-ring">
+                <div class="imm-strobe-rim" aria-hidden="true"></div>
+                <div class="imm-vinyl" id="immVinylTrigger" role="button" tabindex="0" aria-label="Play or pause">
+                  <div class="imm-vinyl-grooves"></div>
+                  <div class="imm-vinyl-sheen"></div>
+                  <div class="imm-vinyl-runout"></div>
+                  <div class="imm-vinyl-label">
+                    <img src="media/cover.jpg" alt="Cover" class="imm-label-art" id="labelArtImg" />
+                    <span class="imm-label-ring" aria-hidden="true"></span>
+                    <span class="imm-spindle" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="imm-tonearm-assembly" id="immTonearm" aria-hidden="true">
+                <div class="tonearm-base"><div class="tonearm-gimbal"></div></div>
+                <div class="tonearm-pivot-arm">
+                  <div class="tonearm-counterweight"></div>
+                  <div class="tonearm-tube"></div>
+                  <div class="tonearm-headshell"><span class="tonearm-cartridge"></span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Audio-only Demo Stamp -->
+            <div class="audio-demo-stamp" id="audioDemoStamp">
+              <span class="audio-demo-stamp-tag">● REAL AUDIO DEMO</span>
+              <span class="audio-demo-stamp-name" id="audioDemoName">AUDIO DEMO</span>
+            </div>
+
+            <!-- Full-Bleed Monitor (Video Demos + Media Photo B-Rolls) -->
+            <div class="studio-monitor" id="studioMonitor">
+              <div class="monitor-head-bar">
+                <span class="monitor-rec-tag" id="monitorTag">● ARCHIVE B-ROLL</span>
+                <span class="monitor-head-caption" id="tvCaption">STUDIO MONITOR</span>
+              </div>
+
+              <div class="monitor-frame" id="monitorFrame">
+                <img class="broll-img" id="brollImg" alt="" style="width:100%;height:100%;object-fit:cover;display:none;transition:transform 0.4s linear;" />
+              </div>
+
+              <div class="monitor-foot-bar" id="monitorFootBar">
+                <div class="monitor-foot-row" id="monitorFootRow">
+                  <span class="monitor-foot-title" id="monitorFootTitle"></span>
+                  <span class="monitor-foot-time" id="monitorFootTime">00:00 / 00:00</span>
+                </div>
+                <div class="monitor-bar"><div class="monitor-bar-fill" id="monitorBarFill"></div></div>
+              </div>
+            </div>
+
+            <div class="turntable-lamp" aria-hidden="true">
+              <span class="lamp-led"></span>
+              <span class="mono-meta" id="immLampLabel">LOCKED 33.3</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right / Bottom: Editorial Header, Spectrum, Broadsheet Subtitles & Chapters -->
+        <div class="imm-editorial-col">
+          <div class="imm-ep-header">
+            <div class="imm-ep-meta">
+              <div class="meta-left">
+                <span class="eyebrow-badge" id="epBadge">EP.01</span>
+                <span class="mono-meta" id="epDate">2026.12.02</span>
+                <span class="imm-ep-cat" id="epTagline">VIDEO PODCAST</span>
+              </div>
+              <div class="hosts-switch" id="hostsSwitch"></div>
+            </div>
+            <h1 class="imm-ep-title" id="epTitle">Video Podcast</h1>
+          </div>
+
+          <div class="imm-spectrum-panel">
+            <div class="imm-spectrum-head">
+              <span class="mono-meta" id="specLabel">LIVE SIGNAL SPECTRUM</span>
+              <span class="imm-now-chapter" id="immNowChapter">Click Play or any chapter</span>
+            </div>
+            <div class="imm-spectrum" id="immSpectrum" aria-hidden="true"></div>
+          </div>
+
+          <div class="subtitle-panel" id="subtitlePanel">
+            <div class="sub-kicker">
+              <span id="subSpeakerLabel">STUDIO</span>
+              <span id="subModeTag">PODCAST STUDIO</span>
+            </div>
+            <div class="sub-main-text" id="subMainText"></div>
+          </div>
+
+          <div class="imm-chapters-panel">
+            <div class="imm-chapters-head">
+              <span class="mono-meta">CHAPTER TIMELINE · 落针跳播</span>
+              <span class="mono-meta" id="immChapterCount">0 节</span>
+            </div>
+            <div class="imm-chapters-list" id="immChaptersList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Transport Console -->
+      <footer class="imm-transport">
+        <div class="imm-scrub-row">
+          <span class="mono-meta imm-time-cur" id="immCurTime">00:00</span>
+          <div class="imm-progress-track" id="immProgressTrack" role="slider" aria-label="Playback progress">
+            <div class="imm-progress-bg"></div>
+            <div class="imm-progress-fill" id="immProgressFill"></div>
+            <div class="imm-progress-knob" id="immProgressKnob"></div>
+            <div class="imm-chapter-ticks" id="immChapterTicks"></div>
+            <div class="imm-scrub-tip" id="immScrubTip">00:00</div>
+          </div>
+          <span class="mono-meta imm-time-tot" id="immTotTime">00:00</span>
+        </div>
+
+        <div class="imm-controls-row">
+          <div class="imm-ctrl-group">
+            <button type="button" class="imm-play-btn" id="btnPlay">▶ PLAY / 播放</button>
+            <button type="button" class="imm-pill-btn" id="btnBack5">-5s</button>
+            <button type="button" class="imm-pill-btn" id="btnFwd5">+5s</button>
+          </div>
+          <button type="button" class="imm-pill-btn btn-chapters-toggle" id="btnChaptersToggle">≡ 章节</button>
+          <span class="mono-meta imm-kbd-hint">SPACE 播放 · T 暗夜/纸刊 · V 横屏/竖屏 · H 纯净录屏</span>
+        </div>
+      </footer>
+    </div>
+    <div class="portrait-drawer-backdrop" id="portraitDrawerBackdrop"></div>
+  </div>
+</div>
+
+<div class="hint-toast" id="hintToast"></div>
+<audio id="audio" preload="auto" crossorigin="anonymous"></audio>
+
+<script>
+(async function () {
+  const data = await fetch('podcast_data.json').then(r => r.json());
+  const audio = document.getElementById('audio');
+  const chassis = document.getElementById('turntableChassis');
+  const immTonearm = document.getElementById('immTonearm');
+  const immRpmStatus = document.getElementById('immRpmStatus');
+  const chassisBadgeTL = document.getElementById('chassisBadgeTL');
+  const chassisBadgeBL = document.getElementById('chassisBadgeBL');
+  const audioDemoName = document.getElementById('audioDemoName');
+  const monitorTag = document.getElementById('monitorTag');
+  const tvCaption = document.getElementById('tvCaption');
+  const monitorFootRow = document.getElementById('monitorFootRow');
+  const monitorFootTitle = document.getElementById('monitorFootTitle');
+  const monitorFootTime = document.getElementById('monitorFootTime');
+  const monitorBarFill = document.getElementById('monitorBarFill');
+  const monitorFrame = document.getElementById('monitorFrame');
+  const brollImg = document.getElementById('brollImg');
+  const immNowChapter = document.getElementById('immNowChapter');
+  const subSpeakerLabel = document.getElementById('subSpeakerLabel');
+  const subModeTag = document.getElementById('subModeTag');
+  const subMainText = document.getElementById('subMainText');
+  const immCurTime = document.getElementById('immCurTime');
+  const immTotTime = document.getElementById('immTotTime');
+  const immProgressTrack = document.getElementById('immProgressTrack');
+  const immProgressFill = document.getElementById('immProgressFill');
+  const immProgressKnob = document.getElementById('immProgressKnob');
+  const immChapterTicks = document.getElementById('immChapterTicks');
+  const immScrubTip = document.getElementById('immScrubTip');
+  const immChaptersList = document.getElementById('immChaptersList');
+  const immChapterCount = document.getElementById('immChapterCount');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnTheme = document.getElementById('btnTheme');
+  const themeLabel = document.getElementById('themeLabel');
+  const btnRatio = document.getElementById('btnRatio');
+  const ratioLabel = document.getElementById('ratioLabel');
+  const btnClean = document.getElementById('btnClean');
+  const btnChaptersToggle = document.getElementById('btnChaptersToggle');
+  const portraitBackdrop = document.getElementById('portraitDrawerBackdrop');
+  const hintToast = document.getElementById('hintToast');
+  const hostsSwitch = document.getElementById('hostsSwitch');
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  // Hydrate studio branding & metadata from podcast_data.json
+  const studioName = data.studioName || 'LISTENHUB STUDIO';
+  const duration = Number(data.duration) || 60;
+  document.title = `${studioName} — ${data.title || 'Video Podcast'}`;
+  document.getElementById('brandBracket').textContent = `[ ${studioName} ]`;
+  document.getElementById('consoleLabel').textContent = data.consoleLabel || 'VIDEO PODCAST CONSOLE';
+  chassisBadgeTL.textContent = `${studioName} // DIRECT DRIVE`;
+  const hosts = (data.hosts && data.hosts.length)
+    ? data.hosts
+    : [{ id: 'host1', name: 'HOST A', role: '主讲' }, { id: 'host2', name: 'HOST B', role: '搭档' }];
+  const hostNamesJoin = hosts.map(h => h.name).join(' × ');
+  chassisBadgeBL.textContent = data.chassisFooter || `${hostNamesJoin} · ${fmtTime(duration)}`;
+  document.getElementById('epBadge').textContent = data.episodeBadge || 'EP.01';
+  document.getElementById('epDate').textContent = data.date || '';
+  document.getElementById('epTagline').textContent = data.tagline || '';
+  document.getElementById('epTitle').textContent = data.title || 'Video Podcast';
+  immTotTime.textContent = fmtTime(duration);
+  audio.src = data.audio || 'media/podcast.mp3';
+
+  if (data.cover) {
+    document.getElementById('ambientImg').src = data.cover;
+    document.getElementById('labelArtImg').src = data.cover;
+  }
+
+  // Optional custom brand accent color
+  if (data.accentColor) {
+    document.documentElement.style.setProperty('--volt', data.accentColor);
+  }
+
+  // Build host status tags dynamically
+  const hostTagMap = {};
+  const hostMetaMap = {};
+  hosts.forEach(h => {
+    hostMetaMap[h.id] = h;
+    const span = document.createElement('span');
+    span.className = 'host-tag';
+    span.id = `tag-${h.id}`;
+    span.innerHTML = `<span class="hdot"></span>${h.name}`;
+    hostsSwitch.appendChild(span);
+    hostTagMap[h.id] = span;
+  });
+
+  // Mount video elements dynamically for any demo chapter carrying a video path
+  const videos = {};
+  (data.chapters || []).forEach(ch => {
+    if (ch.kind === 'demo' && ch.video) {
+      const v = document.createElement('video');
+      v.className = 'demo-video';
+      v.id = `vid-${ch.key}`;
+      v.src = ch.video;
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      monitorFrame.appendChild(v);
+      videos[ch.key] = v;
+    }
+  });
+
+  // Build 44 spectrum bars
+  const BAR_COUNT = 44;
+  const specContainer = document.getElementById('immSpectrum');
+  const specBars = [];
+  for (let i = 0; i < BAR_COUNT; i++) {
+    const b = document.createElement('div');
+    b.className = 'imm-spec-bar';
+    specContainer.appendChild(b);
+    specBars.push(b);
+  }
+
+  // Build chapters list & scrub ticks
+  const chapters = data.chapters || [];
+  const subtitles = data.subtitles || [];
+  const brolls = data.brolls || [];
+  immChapterCount.textContent = `${chapters.length} 节`;
+  btnChaptersToggle.textContent = `≡ 章节 (${chapters.length})`;
+
+  const chapterEls = [];
+  chapters.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'imm-ch-btn' + (ch.kind === 'demo' ? ' is-demo' : '');
+    btn.innerHTML = `
+      <span class="imm-ch-ts">${ch.mmss || fmtTime(ch.start)}</span>
+      <span class="imm-ch-title">${ch.title}</span>
+      <span class="imm-ch-ind">${ch.kind === 'demo' ? (ch.video ? 'VIDEO' : 'DEMO') : 'TALK'}</span>
+    `;
+    btn.addEventListener('click', () => {
+      seekTo(ch.start + 0.05);
+      document.body.classList.remove('chapters-open');
+      if (audio.paused) togglePlay();
+    });
+    immChaptersList.appendChild(btn);
+    chapterEls.push({ ch, el: btn });
+
+    const tick = document.createElement('span');
+    tick.className = 'imm-tick' + (ch.kind === 'demo' ? ' is-demo' : '');
+    tick.style.left = `${Math.min(100, (ch.start / Math.max(0.1, duration)) * 100).toFixed(2)}%`;
+    immChapterTicks.appendChild(tick);
+  });
+
+  let toastTimer = null;
+  function showToast(msg) {
+    hintToast.textContent = msg;
+    hintToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => hintToast.classList.remove('show'), 1800);
+  }
+
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeLabel.textContent = t === 'light' ? '暗夜黑胶' : '纸刊浅色';
+    if (t === 'light' && data.accentColorLight) {
+      document.documentElement.style.setProperty('--volt', data.accentColorLight);
+    } else if (data.accentColor) {
+      document.documentElement.style.setProperty('--volt', data.accentColor);
+    }
+  }
+
+  const qp = new URLSearchParams(location.search);
+  applyTheme(qp.get('theme') === 'light' ? 'light' : 'dark');
+  if (qp.get('portrait') === '1') {
+    document.body.classList.add('portrait');
+    ratioLabel.textContent = '横屏 4:3';
+  }
+  if (qp.get('clean') === '1') {
+    document.body.classList.add('clean-record');
+  }
+
+  btnTheme.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+    showToast(next === 'light' ? '瑞士纸刊浅色' : '暗夜直驱黑胶');
+  });
+  btnRatio.addEventListener('click', () => {
+    const p = document.body.classList.toggle('portrait');
+    ratioLabel.textContent = p ? '横屏 4:3' : '竖屏 3:4';
+    showToast(p ? '3:4 竖屏画幅' : '4:3 横屏画幅');
+  });
+  btnClean.addEventListener('click', () => {
+    const c = document.body.classList.toggle('clean-record');
+    if (c) showToast('纯净录屏模式（按 H 恢复）');
+  });
+  btnChaptersToggle.addEventListener('click', () => document.body.classList.toggle('chapters-open'));
+  portraitBackdrop.addEventListener('click', () => document.body.classList.remove('chapters-open'));
+
+  // AudioContext real-time FFT spectrum
+  let audioCtx = null, analyser = null, freqData = null;
+  function ensureAnalyser() {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+      const src = audioCtx.createMediaElementSource(audio);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.72;
+      src.connect(analyser);
+      analyser.connect(audioCtx.destination);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+    } catch (_) {}
+  }
+
+  function updatePlayUI() {
+    const playing = !audio.paused;
+    document.body.classList.toggle('is-playing', playing);
+    btnPlay.textContent = playing ? '❚❚ PAUSE / 暂停' : '▶ PLAY / 播放';
+    immRpmStatus.textContent = playing ? '33⅓ RPM · ON AIR' : '33⅓ RPM · STANDBY';
+  }
+
+  function togglePlay() {
+    ensureAnalyser();
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+    updatePlayUI();
+  }
+
+  btnPlay.addEventListener('click', togglePlay);
+  document.getElementById('immVinylTrigger').addEventListener('click', togglePlay);
+  document.getElementById('btnBack5').addEventListener('click', () => seekTo(audio.currentTime - 5));
+  document.getElementById('btnFwd5').addEventListener('click', () => seekTo(audio.currentTime + 5));
+
+  window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 't' || e.key === 'T') btnTheme.click();
+    else if (e.key === 'v' || e.key === 'V') btnRatio.click();
+    else if (e.key === 'h' || e.key === 'H') btnClean.click();
+    else if (e.key === 'ArrowLeft') seekTo(audio.currentTime - 5);
+    else if (e.key === 'ArrowRight') seekTo(audio.currentTime + 5);
+  });
+
+  // Pointer scrubbing with Range support
+  let scrubbing = false;
+  let pendingSeekTime = null;
+  function calcTimeFromX(clientX) {
+    const rect = immProgressTrack.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / Math.max(1, rect.width)));
+    return ratio * duration;
+  }
+  function seekTo(sec) {
+    const target = Math.min(duration, Math.max(0, sec));
+    pendingSeekTime = target;
+    try { audio.currentTime = target; } catch (_) {}
+    syncFrame(target, true);
+  }
+  audio.addEventListener('seeked', () => { pendingSeekTime = null; });
+  audio.addEventListener('play', updatePlayUI);
+  audio.addEventListener('pause', updatePlayUI);
+  audio.addEventListener('ended', updatePlayUI);
+
+  immProgressTrack.addEventListener('pointerdown', e => {
+    scrubbing = true;
+    immProgressTrack.setPointerCapture(e.pointerId);
+    const t = calcTimeFromX(e.clientX);
+    immScrubTip.textContent = fmtTime(t);
+    immScrubTip.style.left = `${(t / duration) * 100}%`;
+    immProgressTrack.classList.add('scrubbing');
+    seekTo(t);
+  });
+  immProgressTrack.addEventListener('pointermove', e => {
+    const t = calcTimeFromX(e.clientX);
+    immScrubTip.textContent = fmtTime(t);
+    immScrubTip.style.left = `${(t / duration) * 100}%`;
+    if (scrubbing) seekTo(t);
+  });
+  immProgressTrack.addEventListener('pointerup', () => {
+    scrubbing = false;
+    immProgressTrack.classList.remove('scrubbing');
+  });
+
+  function findChapter(t) {
+    for (const ch of chapters) {
+      if (t >= ch.start && t <= ch.end) return ch;
+    }
+    let last = chapters[0] || null;
+    for (const ch of chapters) {
+      if (t >= ch.start) last = ch;
+    }
+    return last;
+  }
+
+  function findSubtitle(t) {
+    for (const s of subtitles) {
+      if (t >= s.start - 0.12 && t <= s.end + 0.15) return s;
+    }
+    return null;
+  }
+
+  let activeVideoKey = null;
+  let lastChKey = null;
+
+  function setHostActive(activeId) {
+    Object.entries(hostTagMap).forEach(([id, el]) => {
+      el.classList.toggle('active', id === activeId);
+    });
+  }
+
+  function syncFrame(t, forceSeek) {
+    const pct = Math.min(100, Math.max(0, (t / Math.max(0.1, duration)) * 100));
+    immProgressFill.style.width = `${pct.toFixed(2)}%`;
+    immProgressKnob.style.left = `${pct.toFixed(2)}%`;
+    immCurTime.textContent = fmtTime(t);
+
+    const playing = !audio.paused || Boolean(window.__HOLD_PREVIEW__);
+    const armAngle = playing ? 22 + (pct / 100) * 16 : -9;
+    immTonearm.style.setProperty('--arm-angle', `${armAngle.toFixed(2)}deg`);
+
+    const ch = findChapter(t);
+    if (ch && ch.key !== lastChKey) {
+      lastChKey = ch.key;
+      immNowChapter.textContent = `${ch.mmss || fmtTime(ch.start)} · ${ch.title}`;
+      for (const item of chapterEls) {
+        const match = item.ch.key === ch.key;
+        item.el.classList.toggle('is-active', match);
+        if (match) item.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    const isDemo = Boolean(ch && ch.kind === 'demo' && t >= ch.start && t <= ch.end);
+    const hasVideo = Boolean(isDemo && ch.video && videos[ch.key]);
+    const activeBroll = (!hasVideo && brolls.length)
+      ? (brolls.find(b => t >= b.start && t <= b.end) || null)
+      : null;
+
+    chassis.classList.toggle('video-demo-on', hasVideo || Boolean(activeBroll));
+    chassis.classList.toggle('audio-demo-on', isDemo && !hasVideo);
+
+    if (hasVideo) {
+      if (brollImg) brollImg.style.display = 'none';
+      monitorTag.textContent = '● LIVE VIDEO DEMO';
+      tvCaption.textContent = ch.badge || ch.title;
+      if (monitorFootRow) monitorFootRow.style.display = '';
+      monitorFootTitle.textContent = ch.headline || ch.title;
+      const demoDur = Math.max(0.1, ch.end - ch.start);
+      const demoPos = Math.min(demoDur, Math.max(0, t - ch.start));
+      monitorFootTime.textContent = `${fmtTime(demoPos)} / ${fmtTime(demoDur)}`;
+      monitorBarFill.style.width = `${Math.min(100, (demoPos / demoDur) * 100).toFixed(2)}%`;
+
+      if (activeVideoKey !== ch.key) {
+        Object.entries(videos).forEach(([k, v]) => {
+          v.classList.toggle('show', k === ch.key);
+          if (k !== ch.key) v.pause();
+        });
+        activeVideoKey = ch.key;
+        forceSeek = true;
+      }
+      const v = videos[ch.key];
+      const targetV = Math.max(0, t - ch.start);
+      if (forceSeek || Math.abs(v.currentTime - targetV) > 0.25) {
+        try { v.currentTime = targetV; } catch (_) {}
+      }
+      if (!audio.paused && v.paused) v.play().catch(() => {});
+      if (audio.paused && !v.paused) v.pause();
+
+      setHostActive(null);
+      subSpeakerLabel.textContent = ch.badge || 'LIVE DEMO';
+      subModeTag.textContent = 'VIDEO MONITOR';
+      subMainText.textContent = `${ch.headline || ch.title}${ch.sub ? ' — ' + ch.sub : ''}`;
+      return;
+    }
+
+    if (activeVideoKey !== null) {
+      Object.values(videos).forEach(v => { v.classList.remove('show'); v.pause(); });
+      activeVideoKey = null;
+    }
+
+    if (activeBroll) {
+      monitorTag.textContent = activeBroll.tag || '● ARCHIVE B-ROLL';
+      tvCaption.textContent = activeBroll.caption || '';
+      const hasTitle = Boolean(activeBroll.title && activeBroll.title.trim());
+      if (monitorFootRow) monitorFootRow.style.display = hasTitle ? '' : 'none';
+      monitorFootTitle.textContent = activeBroll.title || '';
+      const bDur = Math.max(0.1, activeBroll.end - activeBroll.start);
+      const bPos = Math.min(bDur, Math.max(0, t - activeBroll.start));
+      monitorFootTime.textContent = `${fmtTime(bPos)} / ${fmtTime(bDur)}`;
+      monitorBarFill.style.width = `${Math.min(100, (bPos / bDur) * 100).toFixed(2)}%`;
+      if (brollImg) {
+        brollImg.style.display = 'block';
+        if (brollImg.dataset.src !== activeBroll.image) {
+          brollImg.src = activeBroll.image;
+          brollImg.dataset.src = activeBroll.image;
+        }
+        const sc = 1.0 + 0.08 * (bPos / bDur);
+        brollImg.style.transform = `scale(${sc.toFixed(3)})`;
+      }
+    } else if (brollImg) {
+      brollImg.style.display = 'none';
+    }
+
+    if (isDemo) {
+      audioDemoName.textContent = ch.headline || ch.title;
+      setHostActive(null);
+      subSpeakerLabel.textContent = ch.badge || 'REAL AUDIO DEMO';
+      subModeTag.textContent = 'AUDIO DEMO';
+      subMainText.textContent = `${ch.headline || ch.title}${ch.sub ? ' — ' + ch.sub : ''}`;
+    } else {
+      const sub = findSubtitle(t);
+      if (sub) {
+        const hm = hostMetaMap[sub.speaker] || hosts[0];
+        setHostActive(sub.speaker);
+        subSpeakerLabel.textContent = hm.role ? `${hm.name} · ${hm.role}` : hm.name;
+        subModeTag.textContent = 'ON AIR';
+        subMainText.textContent = sub.text;
+      } else {
+        setHostActive(null);
+        if (t < 1.8) {
+          subSpeakerLabel.textContent = hostNamesJoin;
+          subModeTag.textContent = 'INTRO';
+          subMainText.textContent = data.introText || data.subtitle || data.title || '';
+        } else if (t > duration - 2.6) {
+          subSpeakerLabel.textContent = data.outroSpeaker || studioName;
+          subModeTag.textContent = 'OUTRO';
+          subMainText.textContent = data.outroText || 'Thanks for listening.';
+        }
+      }
+    }
+  }
+
+  function updateSpectrum(nowMs) {
+    if (analyser && !audio.paused) {
+      analyser.getByteFrequencyData(freqData);
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const idx = 1 + Math.floor((i / BAR_COUNT) * 34);
+        const pct = Math.max(12, Math.min(100, 12 + (freqData[idx] / 255) * 92));
+        specBars[i].style.height = `${pct.toFixed(0)}%`;
+      }
+    } else {
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const idle = 14 + 10 * Math.sin(nowMs * 0.0022 + i * 0.35);
+        specBars[i].style.height = `${idle.toFixed(0)}%`;
+      }
+    }
+  }
+
+  const startT = parseFloat(qp.get('t') || '');
+  if (!Number.isNaN(startT) && startT > 0) {
+    const applyStart = () => { audio.currentTime = startT; syncFrame(startT, true); };
+    if (audio.readyState >= 1) applyStart();
+    else audio.addEventListener('loadedmetadata', applyStart, { once: true });
+    syncFrame(startT, false);
+  } else {
+    syncFrame(0, false);
+  }
+
+  window.__PODCAST__ = {
+    previewAt(sec, playing = true) {
+      document.body.classList.toggle('is-playing', playing);
+      immRpmStatus.textContent = playing ? '33⅓ RPM · ON AIR' : '33⅓ RPM · STANDBY';
+      const angle = playing ? 22 + Math.min(1, Math.max(0, sec / Math.max(0.1, duration))) * 16 : -9;
+      immTonearm.style.setProperty('--arm-angle', `${angle.toFixed(2)}deg`);
+      syncFrame(sec, true);
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const h = playing ? (22 + 72 * Math.abs(Math.sin(sec * 3.1 + i * 0.42) * Math.cos(i * 0.17))) : 16;
+        specBars[i].style.height = `${h.toFixed(0)}%`;
+      }
+    }
+  };
+
+  function loop(nowMs) {
+    if (!window.__HOLD_PREVIEW__) {
+      if (!scrubbing && pendingSeekTime === null) syncFrame(audio.currentTime, false);
+      updateSpectrum(nowMs);
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
